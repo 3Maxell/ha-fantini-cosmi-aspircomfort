@@ -39,7 +39,11 @@ async def async_setup_entry(
 
 
 class AlarmBinarySensor(AspirComfortEntity, BinarySensorEntity):
-    """On when any alarm bit is set."""
+    """On when any alarm bit is set, except AL04.
+
+    AL04 (low water temperature) is part of normal winter operation: the unit
+    raises it every 80-100 minutes to ask for hot water. It has its own sensor.
+    """
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _registers = ALARM_REGISTERS
@@ -50,7 +54,7 @@ class AlarmBinarySensor(AspirComfortEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         alarms = self.coordinator.active_alarms
-        return None if alarms is None else bool(alarms)
+        return None if alarms is None else any(number != 4 for number in alarms)
 
 
 class WaterRequestBinarySensor(AspirComfortEntity, BinarySensorEntity):

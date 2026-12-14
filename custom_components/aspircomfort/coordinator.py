@@ -110,12 +110,16 @@ class AspirComfortCoordinator(DataUpdateCoordinator[dict[int, int]]):
             return None
         return self.data.get(address)
 
-    def value(self, address: int, scale: float = 1.0, signed: bool = False) -> float | None:
+    def value(
+        self, address: int, scale: float = 1.0, signed: bool = False
+    ) -> float | int | None:
         raw = self.raw(address)
         if raw is None:
             return None
         if signed and raw >= 0x8000:
             raw -= 0x10000
+        if scale == 1:
+            return raw
         return round(raw * scale, 2)
 
     @property

@@ -55,12 +55,19 @@ async def test_entities(hass: HomeAssistant, unit) -> None:
         "AL04 Low water temperature (winter)", "AL22 Dirty filters", "AL23"
     ]
     assert hass.states.get("binary_sensor.aspircomfort_water_request_al04").state == "on"
+    assert hass.states.get("binary_sensor.aspircomfort_alarm").state == "on"  # AL22
     assert hass.states.get("binary_sensor.aspircomfort_extract_fan_paused").state == "off"
     fan = hass.states.get("fan.aspircomfort")
     assert fan.state == "on"
     assert fan.attributes["preset_mode"] == "medium"
     assert hass.states.get("number.aspircomfort_winter_setpoint").state == "21.0"
     assert hass.states.get("switch.aspircomfort_hydronic_integration").state == "off"
+
+
+async def test_al04_alone_is_not_an_alarm(hass: HomeAssistant, unit) -> None:
+    unit.registers[769] = 0
+    await _setup(hass)
+    assert hass.states.get("binary_sensor.aspircomfort_alarm").state == "off"
 
 
 async def test_extract_paused(hass: HomeAssistant, unit) -> None:
@@ -161,3 +168,9 @@ async def test_unit_stops_answering(hass: HomeAssistant, unit, freezer) -> None:
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.aspircomfort_return_air_temperature").state == "22.4"
+
+
+async def test_raw_registers_are_integers(hass: HomeAssistant, unit) -> None:
+    entry = await _setup(hass)
+    assert entry.runtime_data.value(1809) == 6
+    assert isinstance(entry.runtime_data.value(1809), int)
