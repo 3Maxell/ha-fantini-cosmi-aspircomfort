@@ -1,0 +1,195 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AspirComfort on Modbus RTU",
+        "description": "Connect the RS485 adapter to the unit's Modbus terminals. Home Assistant must be the only master on this bus: disconnect any other controller (for example a Setecna gateway) first.",
+        "data": {
+          "port": "Serial port",
+          "slave": "Slave address",
+          "baudrate": "Baud rate",
+          "parity": "Parity",
+          "stopbits": "Stop bits"
+        },
+        "data_description": {
+          "port": "Prefer the /dev/serial/by-id/... name: it does not change after a reboot.",
+          "slave": "Factory default: 1.",
+          "parity": "The tested unit uses even parity (8E1); the manual says 8N1. Try None if the unit does not answer."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No answer from the unit. Check port, wiring (A/B), address and parity."
+    },
+    "abort": {
+      "already_configured": "This unit is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "description": "Polling interval and the fan speeds used by the presets.",
+        "data": {
+          "scan_interval": "Polling interval",
+          "low_supply": "Low – supply",
+          "low_extract": "Low – extract",
+          "medium_supply": "Medium – supply",
+          "medium_extract": "Medium – extract",
+          "high_supply": "High – supply",
+          "high_extract": "High – extract"
+        }
+      }
+    }
+  },
+  "selector": {
+    "parity": {
+      "options": {
+        "E": "Even",
+        "N": "None",
+        "O": "Odd"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "name": "Alarm"
+      },
+      "water_request": {
+        "name": "Water request (AL04)"
+      },
+      "extract_paused": {
+        "name": "Extract fan paused"
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "low": "Low",
+              "medium": "Medium",
+              "high": "High"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "supply_speed_setpoint": {
+        "name": "Supply speed"
+      },
+      "extract_speed_setpoint": {
+        "name": "Extract speed"
+      },
+      "winter_setpoint": {
+        "name": "Winter setpoint"
+      },
+      "summer_setpoint": {
+        "name": "Summer setpoint"
+      }
+    },
+    "sensor": {
+      "return_air_temperature": {
+        "name": "Return air temperature"
+      },
+      "outdoor_air_temperature": {
+        "name": "Outdoor air temperature"
+      },
+      "water_temperature": {
+        "name": "Water coil temperature"
+      },
+      "exhaust_air_temperature": {
+        "name": "Exhaust air temperature"
+      },
+      "supply_fan_speed": {
+        "name": "Supply fan running speed"
+      },
+      "extract_fan_speed": {
+        "name": "Extract fan running speed"
+      },
+      "active_alarms": {
+        "name": "Active alarms"
+      },
+      "alarm_word_1": {
+        "name": "Alarm word 1"
+      },
+      "alarm_word_2": {
+        "name": "Alarm word 2"
+      },
+      "alarm_word_3": {
+        "name": "Alarm word 3"
+      },
+      "mode_register": {
+        "name": "Mode register"
+      },
+      "integration_register": {
+        "name": "Integration register"
+      }
+    },
+    "switch": {
+      "hydronic_integration": {
+        "name": "Hydronic integration"
+      },
+      "dehumidification": {
+        "name": "Dehumidification"
+      }
+    }
+  },
+  "exceptions": {
+    "write_failed": {
+      "message": "Writing register {address} failed: {error}"
+    },
+    "read_failed": {
+      "message": "Reading register {address} failed: {error}"
+    },
+    "speeds_unknown": {
+      "message": "Current fan speeds are unknown, try again in a moment."
+    },
+    "unexpected_value": {
+      "message": "Register {address} holds {value}, not a value this switch knows: nothing written."
+    },
+    "entry_not_found": {
+      "message": "Specify which AspirComfort unit to use."
+    }
+  },
+  "services": {
+    "read_registers": {
+      "name": "Read registers",
+      "description": "Reads holding registers from the unit and returns their values. Useful to explore the register map.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Unit",
+          "description": "Needed only with more than one unit."
+        },
+        "address": {
+          "name": "Address",
+          "description": "Decimal register address (e.g. 499 = 0x01F3)."
+        },
+        "count": {
+          "name": "Count",
+          "description": "Number of consecutive registers."
+        }
+      }
+    },
+    "write_register": {
+      "name": "Write register",
+      "description": "Writes one holding register (function 16). Wrong values can stop the unit: use only registers you know.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Unit",
+          "description": "Needed only with more than one unit."
+        },
+        "address": {
+          "name": "Address",
+          "description": "Decimal register address (e.g. 499 = 0x01F3)."
+        },
+        "value": {
+          "name": "Value",
+          "description": "Raw 16-bit value."
+        }
+      }
+    }
+  }
+}
