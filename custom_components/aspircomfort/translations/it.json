@@ -45,9 +45,9 @@
   "selector": {
     "parity": {
       "options": {
-        "E": "Pari",
-        "N": "Nessuna",
-        "O": "Dispari"
+        "even": "Pari",
+        "none": "Nessuna",
+        "odd": "Dispari"
       }
     }
   },

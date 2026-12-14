@@ -1,14 +1,18 @@
 {
   "domain": "aspircomfort",
   "name": "Fantini Cosmi AspirComfort",
-  "codeowners": ["@3Maxell"],
+  "codeowners": [
+    "@3Maxell"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/3Maxell/ha-fantini-cosmi-aspircomfort",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/3Maxell/ha-fantini-cosmi-aspircomfort/issues",
-  "loggers": ["custom_components.aspircomfort"],
-  "requirements": ["pyserial>=3.5"],
+  "loggers": [
+    "custom_components.aspircomfort"
+  ],
+  "requirements": [],
   "version": "0.1.0"
 }

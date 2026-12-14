@@ -25,7 +25,7 @@ async def test_config_flow(hass: HomeAssistant, unit) -> None:
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"port": "/dev/ttyUSB0", "slave": 1, "baudrate": "9600", "parity": "E", "stopbits": "1"},
+        {"port": "/dev/ttyUSB0", "slave": 1, "baudrate": "9600", "parity": "even", "stopbits": "1"},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == DATA
@@ -36,7 +36,7 @@ async def test_config_flow_no_answer(hass: HomeAssistant, unit) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"port": "/dev/ttyUSB0", "slave": 1, "baudrate": "9600", "parity": "E", "stopbits": "1"},
+        {"port": "/dev/ttyUSB0", "slave": 1, "baudrate": "9600", "parity": "even", "stopbits": "1"},
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}

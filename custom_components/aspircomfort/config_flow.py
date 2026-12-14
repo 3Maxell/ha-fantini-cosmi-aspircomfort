@@ -24,7 +24,6 @@ from .const import (
     CONF_SLAVE,
     CONF_STOPBITS,
     DEFAULT_BAUDRATE,
-    DEFAULT_PARITY,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SLAVE,
     DEFAULT_STOPBITS,
@@ -35,6 +34,7 @@ from .const import (
 from .modbus import ModbusError
 
 BY_ID = "/dev/serial/by-id"
+PARITY_OPTIONS = {"even": "E", "none": "N", "odd": "O"}
 
 
 def _list_ports() -> list[str]:
@@ -74,6 +74,7 @@ class AspirComfortConfigFlow(ConfigFlow, domain=DOMAIN):
             user_input[CONF_SLAVE] = int(user_input[CONF_SLAVE])
             user_input[CONF_BAUDRATE] = int(user_input[CONF_BAUDRATE])
             user_input[CONF_STOPBITS] = int(user_input[CONF_STOPBITS])
+            user_input[CONF_PARITY] = PARITY_OPTIONS[user_input[CONF_PARITY]]
             await self.async_set_unique_id(f"{user_input[CONF_PORT]}_{user_input[CONF_SLAVE]}")
             self._abort_if_unique_id_configured()
             try:
@@ -95,8 +96,8 @@ class AspirComfortConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_BAUDRATE, default=str(DEFAULT_BAUDRATE)): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=["9600", "19200", "38400"])
                 ),
-                vol.Required(CONF_PARITY, default=DEFAULT_PARITY): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=["E", "N", "O"], translation_key="parity")
+                vol.Required(CONF_PARITY, default="even"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=list(PARITY_OPTIONS), translation_key="parity")
                 ),
                 vol.Required(CONF_STOPBITS, default=str(DEFAULT_STOPBITS)): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=["1", "2"])
@@ -105,7 +106,7 @@ class AspirComfortConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            data_schema=schema,
             errors=errors,
         )
 
