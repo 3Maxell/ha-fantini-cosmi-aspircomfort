@@ -47,10 +47,27 @@ If you can confirm or correct anything, please open an issue.
 | 0x073E | 1854 | Extract speed setpoint (read back) | ✅ |
 | 0x073F | 1855 | Extract setpoint copy | ✅ |
 
-**Speed command** (as the original master does it): write the supply value to
-0x066D, 0x066C, 0x066E, 0x073C, 0x066F, 0x073D, then the extract value to
-0x073F, 0x073E. When the speed goes *down*, the unit applies it only after a
-second identical pass, so the integration always writes twice.
+**Speed command**: the original master writes the supply value to 0x066D,
+0x066C, 0x066E, 0x073C, 0x066F, 0x073D, then the extract value to 0x073F,
+0x073E, one register per request (function 16).
+
+The registers are **(min, max) pairs**, and the unit answers **exception 4**
+to a write that would leave min above max (found by writing each register
+alone, 15/12/2026):
+
+| min | max |
+|---|---|
+| 0x066C (1644) | 0x066D (1645) |
+| 0x073C (1852) | 0x066E (1646) |
+| 0x073D (1853) | 0x066F (1647) |
+| 0x073E (1854) | 0x073F (1855) |
+
+The master's order (max first) works going up. Going down every max is
+refused, and the new speed applies only after the master repeats the whole
+command (it looked like "the unit needs two passes going down"). The
+integration writes max first going up and min first going down: one pass,
+no refusals. If its last reading was stale and a write is refused anyway, it
+writes the other register of the pair first and retries.
 
 Speeds used by the original installation: low 33/45 %, medium 48/75 %,
 high = boost 100/100 %. "Boost" is just high speed for N minutes, timed by the

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
+import voluptuous as vol
+
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -76,16 +79,59 @@ async def test_extract_paused(hass: HomeAssistant, unit) -> None:
     assert hass.states.get("binary_sensor.aspircomfort_extract_fan_paused").state == "on"
 
 
-async def test_preset_writes_eight_registers_twice(hass: HomeAssistant, unit) -> None:
+async def test_preset_down_writes_min_first(hass: HomeAssistant, unit) -> None:
+    """Going down (48/75 -> 33/45) each min goes before its max, in one pass."""
     await _setup(hass)
     await hass.services.async_call(
         "fan", "set_preset_mode", {"entity_id": "fan.aspircomfort", "preset_mode": "low"}, blocking=True
     )
-    assert unit.writes == 2 * (
-        [(a, 3300) for a in (1645, 1644, 1646, 1852, 1647, 1853)] + [(1855, 4500), (1854, 4500)]
-    )
+    assert unit.writes == [
+        (1644, 3300), (1645, 3300), (1852, 3300), (1646, 3300), (1853, 3300), (1647, 3300),
+        (1854, 4500), (1855, 4500),
+    ]
+    assert unit.refused == []
     await hass.async_block_till_done()
     assert hass.states.get("fan.aspircomfort").attributes["preset_mode"] == "low"
+
+
+async def test_preset_up_writes_max_first(hass: HomeAssistant, unit) -> None:
+    await _setup(hass)
+    await hass.services.async_call(
+        "fan", "set_preset_mode", {"entity_id": "fan.aspircomfort", "preset_mode": "high"}, blocking=True
+    )
+    assert unit.writes == [
+        (1645, 10000), (1644, 10000), (1646, 10000), (1852, 10000), (1647, 10000), (1853, 10000),
+        (1855, 10000), (1854, 10000),
+    ]
+    assert unit.refused == []
+
+
+async def test_stale_reading_recovers_from_refusal(hass: HomeAssistant, unit) -> None:
+    """The extract pair went up behind our back: the guess is wrong, still one try each."""
+    await _setup(hass)
+    unit.registers[1854] = unit.registers[1855] = 10000  # coordinator still thinks 75 %
+    await hass.services.async_call(
+        "aspircomfort", "set_speeds", {"extract": 80}, blocking=True
+    )
+    assert unit.refused == [(1855, 8000)]
+    assert unit.writes[-3:] == [(1855, 8000), (1854, 8000), (1855, 8000)]
+    assert unit.registers[1854] == unit.registers[1855] == 8000
+
+
+async def test_set_speeds_service(hass: HomeAssistant, unit) -> None:
+    await _setup(hass)
+    await hass.services.async_call(
+        "aspircomfort", "set_speeds", {"supply": 40, "extract": 60}, blocking=True
+    )
+    assert all(unit.registers[a] == 4000 for a in (1644, 1645, 1646, 1647, 1852, 1853))
+    assert unit.registers[1854] == unit.registers[1855] == 6000
+    assert unit.refused == []
+
+
+async def test_set_speeds_needs_a_speed(hass: HomeAssistant, unit) -> None:
+    await _setup(hass)
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call("aspircomfort", "set_speeds", {}, blocking=True)
 
 
 async def test_turn_off_and_on(hass: HomeAssistant, unit) -> None:

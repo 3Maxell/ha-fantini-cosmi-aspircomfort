@@ -38,6 +38,8 @@ ATTR_CONFIG_ENTRY = "config_entry_id"
 ATTR_ADDRESS = "address"
 ATTR_COUNT = "count"
 ATTR_VALUE = "value"
+ATTR_SUPPLY = "supply"
+ATTR_EXTRACT = "extract"
 
 READ_SCHEMA = vol.Schema(
     {
@@ -52,6 +54,17 @@ WRITE_SCHEMA = vol.Schema(
         vol.Required(ATTR_ADDRESS): vol.All(vol.Coerce(int), vol.Range(0, 0xFFFF)),
         vol.Required(ATTR_VALUE): vol.All(vol.Coerce(int), vol.Range(-0x8000, 0xFFFF)),
     }
+)
+
+SPEEDS_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Optional(ATTR_CONFIG_ENTRY): cv.string,
+            vol.Optional(ATTR_SUPPLY): vol.All(vol.Coerce(float), vol.Range(0, 100)),
+            vol.Optional(ATTR_EXTRACT): vol.All(vol.Coerce(float), vol.Range(0, 100)),
+        }
+    ),
+    cv.has_at_least_one_key(ATTR_SUPPLY, ATTR_EXTRACT),
 )
 
 
@@ -79,7 +92,7 @@ def _coordinator_for(hass: HomeAssistant, call: ServiceCall) -> AspirComfortCoor
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the raw register services (for exploring the register map)."""
+    """Register the services: fan speeds and raw registers."""
 
     async def read_registers(call: ServiceCall) -> ServiceResponse:
         coordinator = _coordinator_for(hass, call)
@@ -105,10 +118,15 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         coordinator = _coordinator_for(hass, call)
         await coordinator.async_write_register(call.data[ATTR_ADDRESS], call.data[ATTR_VALUE])
 
+    async def set_speeds(call: ServiceCall) -> None:
+        coordinator = _coordinator_for(hass, call)
+        await coordinator.async_set_speeds(call.data.get(ATTR_SUPPLY), call.data.get(ATTR_EXTRACT))
+
     hass.services.async_register(
         DOMAIN, "read_registers", read_registers, READ_SCHEMA, SupportsResponse.ONLY
     )
     hass.services.async_register(DOMAIN, "write_register", write_register, WRITE_SCHEMA)
+    hass.services.async_register(DOMAIN, "set_speeds", set_speeds, SPEEDS_SCHEMA)
     return True
 
 

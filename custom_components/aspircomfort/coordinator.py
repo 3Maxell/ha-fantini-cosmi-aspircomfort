@@ -16,12 +16,13 @@ from .const import (
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
-    EXTRACT_SPEED_REGISTERS,
+    EXTRACT_SPEED_PAIRS,
+    MODBUS_SLAVE_DEVICE_FAILURE,
     READ_BLOCKS,
     REG_EXTRACT_SETPOINT,
     REG_POWER,
     REG_SUPPLY_SETPOINT,
-    SUPPLY_SPEED_REGISTERS,
+    SUPPLY_SPEED_PAIRS,
 )
 from .modbus import ModbusError, ModbusExceptionResponse, ModbusRtuClient
 
@@ -150,6 +151,34 @@ class AspirComfortCoordinator(DataUpdateCoordinator[dict[int, int]]):
                 translation_placeholders={"address": str(address), "error": str(err)},
             ) from err
 
+    async def _write_speed_pair(self, low: int, high: int, value: int, going_up: bool) -> None:
+        """Write a (min, max) setpoint pair in the order the unit accepts.
+
+        Going up the max goes first, going down the min. If the guess was wrong
+        (the polled value was stale) the unit refuses the first write with
+        exception 4: then write the other one first and try again.
+        """
+        first, second = (high, low) if going_up else (low, high)
+        try:
+            await self.client.write_register(first, value)
+        except ModbusExceptionResponse as err:
+            if err.code != MODBUS_SLAVE_DEVICE_FAILURE:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="write_failed",
+                    translation_placeholders={"address": str(first), "error": str(err)},
+                ) from err
+            _LOGGER.debug("Register %s refused %s, writing %s first", first, value, second)
+            first, second = second, first
+            await self._write(first, value)
+        except ModbusError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="write_failed",
+                translation_placeholders={"address": str(first), "error": str(err)},
+            ) from err
+        await self._write(second, value)
+
     async def async_write_register(self, address: int, value: int) -> None:
         """Write one register and refresh."""
         async with self._command_lock:
@@ -174,9 +203,11 @@ class AspirComfortCoordinator(DataUpdateCoordinator[dict[int, int]]):
         async with self._command_lock:
             if (supply_raw or extract_raw) and self.raw(REG_POWER) != 1:
                 await self._write(REG_POWER, 1)
-            for _ in range(2):
-                for address in SUPPLY_SPEED_REGISTERS:
-                    await self._write(address, supply_raw)
-                for address in EXTRACT_SPEED_REGISTERS:
-                    await self._write(address, extract_raw)
+            for pairs, value, current in (
+                (SUPPLY_SPEED_PAIRS, supply_raw, self.raw(REG_SUPPLY_SETPOINT)),
+                (EXTRACT_SPEED_PAIRS, extract_raw, self.raw(REG_EXTRACT_SETPOINT)),
+            ):
+                going_up = current is None or value >= current
+                for low, high in pairs:
+                    await self._write_speed_pair(low, high, value, going_up)
         await self.async_request_refresh()

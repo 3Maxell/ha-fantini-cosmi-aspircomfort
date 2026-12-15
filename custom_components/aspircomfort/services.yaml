@@ -41,3 +41,25 @@ write_register:
           min: -32768
           max: 65535
           mode: box
+set_speeds:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: aspircomfort
+    supply:
+      example: 40
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+    extract:
+      example: 60
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+          unit_of_measurement: "%"

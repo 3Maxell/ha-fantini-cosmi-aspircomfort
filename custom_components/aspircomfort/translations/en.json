@@ -190,6 +190,24 @@
           "description": "Raw 16-bit value."
         }
       }
+    },
+    "set_speeds": {
+      "name": "Set fan speeds",
+      "description": "Sets supply and extract fan speeds in one command, writing all the unit's speed registers in an order it accepts. A fan left out keeps its speed.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Unit",
+          "description": "Needed only with more than one unit."
+        },
+        "supply": {
+          "name": "Supply",
+          "description": "Supply fan speed in %."
+        },
+        "extract": {
+          "name": "Extract",
+          "description": "Extract fan speed in %."
+        }
+      }
     }
   }
 }

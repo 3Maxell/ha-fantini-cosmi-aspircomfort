@@ -190,6 +190,24 @@
           "description": "Valore grezzo a 16 bit."
         }
       }
+    },
+    "set_speeds": {
+      "name": "Imposta velocità",
+      "description": "Imposta immissione ed estrazione con un solo comando, scrivendo tutti i registri di velocità della macchina in un ordine che accetta. Il ventilatore non indicato mantiene la sua velocità.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Macchina",
+          "description": "Serve solo con più di una macchina."
+        },
+        "supply": {
+          "name": "Immissione",
+          "description": "Velocità di immissione in %."
+        },
+        "extract": {
+          "name": "Estrazione",
+          "description": "Velocità di estrazione in %."
+        }
+      }
     }
   }
 }

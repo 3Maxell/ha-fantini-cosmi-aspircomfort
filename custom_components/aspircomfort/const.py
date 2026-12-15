@@ -63,11 +63,15 @@ MODE_DEHUMIDIFICATION = 5
 INTEGRATION_OFF = 8
 INTEGRATION_ON = 7
 
-# The original master writes a speed change to all these registers, one per
-# request (function 16), supply first. Going *down*, the unit applies the new
-# speed only after the second pass, so the integration always writes twice.
-SUPPLY_SPEED_REGISTERS = (1645, 1644, 1646, 1852, 1647, 1853)
-EXTRACT_SPEED_REGISTERS = (1855, 1854)
+# Speed setpoints come in (min, max) pairs and the unit refuses, with Modbus
+# exception 4, a write that would leave min > max (found on 15/12/2026 by
+# writing each register alone). The original master writes max first, then
+# min: fine going up, but going down every max is refused and only a second
+# pass gets it in. Writing min first going down, max first going up, one pass
+# is enough. The first register of each pair is the one read back.
+SUPPLY_SPEED_PAIRS: tuple[tuple[int, int], ...] = ((1644, 1645), (1852, 1646), (1853, 1647))
+EXTRACT_SPEED_PAIRS: tuple[tuple[int, int], ...] = ((1854, 1855),)
+MODBUS_SLAVE_DEVICE_FAILURE = 4
 
 # Blocks read at every poll: (first register, count).
 READ_BLOCKS: tuple[tuple[int, int], ...] = (

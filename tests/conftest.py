@@ -21,12 +21,18 @@ REAL_REGISTERS = {
 }
 
 
+# Speed setpoints are (min, max) pairs: the real unit refuses, with exception 4,
+# a write that would leave min > max.
+SPEED_PAIRS = ((1644, 1645), (1852, 1646), (1853, 1647), (1854, 1855))
+
+
 class FakeUnit:
     """Stands in for ModbusRtuClient."""
 
     def __init__(self) -> None:
         self.registers = dict(REAL_REGISTERS)
         self.writes: list[tuple[int, int]] = []
+        self.refused: list[tuple[int, int]] = []
         self.stats = {"requests": 0}
         self.fail = False
 
@@ -48,6 +54,12 @@ class FakeUnit:
 
     async def write_register(self, address: int, value: int) -> None:
         self.writes.append((address, value))
+        for low, high in SPEED_PAIRS:
+            if (address == low and value > self.registers[high]) or (
+                address == high and value < self.registers[low]
+            ):
+                self.refused.append((address, value))
+                raise ModbusExceptionResponse(16, 4)
         self.registers[address] = value & 0xFFFF
         # The unit follows the setpoints.
         if address == 1644:

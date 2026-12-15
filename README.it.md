@@ -34,6 +34,9 @@ stessa elettronica probabilmente funzionano: fateci sapere.
 | Richiesta acqua (AL04) | La macchina vuole acqua calda in batteria |
 | Estrazione in pausa | La macchina ha fermato da sé l'estrazione (ciclo interno periodico) |
 
+`aspircomfort.set_speeds` imposta immissione ed estrazione (in %) con un solo
+comando, per le automazioni che scelgono le velocità da sé invece dei preset.
+
 Azioni per esplorare la macchina: `aspircomfort.read_registers` (restituisce i
 valori) e `aspircomfort.write_register`. *Scarica diagnostica* nella pagina del
 dispositivo salva tutti i registri letti.

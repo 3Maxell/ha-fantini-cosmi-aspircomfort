@@ -33,6 +33,9 @@ electronics will probably work: please report your results.
 | Water request (AL04) | The unit wants hot water in the coil |
 | Extract fan paused | The unit stopped the extract fan by itself (periodic internal cycle) |
 
+`aspircomfort.set_speeds` sets supply and extract (in %) in one command, for
+automations that pick their own speeds instead of the presets.
+
 Actions for exploring the unit: `aspircomfort.read_registers` (returns the
 values) and `aspircomfort.write_register`. *Download diagnostics* on the device
 page dumps every register the integration reads.
@@ -74,8 +77,9 @@ The unit sometimes answers late. A late answer mistaken for the reply to the
 next request silently corrupts values, so the integration has its own small
 Modbus client: it empties the buffer before each request, checks address,
 function, length and CRC, waits for the line to go quiet after any error,
-retries, and writes speeds exactly as the original master did (8 registers,
-function 16, twice).
+retries. Speeds go to all 8 setpoint registers (function 16, as the original
+master does), but in the order the unit accepts: they are (min, max) pairs and
+the unit refuses a write that would leave min above max.
 
 ## Known limits
 
